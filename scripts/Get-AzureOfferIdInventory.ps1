@@ -39,12 +39,16 @@ try {
 }
 
 $arm = 'https://management.azure.com'
-$token = (Get-AzAccessToken -ResourceUrl $arm).Token
-$headers = @{ Authorization = "Bearer $token"; 'Content-Type' = 'application/json' }
 
 function Invoke-ArmGet {
   param([Parameter(Mandatory)][string]$Uri)
-  Invoke-RestMethod -Method GET -Uri $Uri -Headers $headers
+
+  # Invoke-AzRestMethod signs the request for you, so the script never handles a token
+  $response = Invoke-AzRestMethod -Method GET -Uri $Uri -ErrorAction Stop
+  if ($response.StatusCode -ne 200) {
+    throw "Azure returned $($response.StatusCode) for $Uri"
+  }
+  $response.Content | ConvertFrom-Json
 }
 
 function Get-FirstConsumptionOfferId {
@@ -68,6 +72,7 @@ function Get-FirstConsumptionOfferId {
       if ($p.OfferId) { return $p.OfferId }
     }
   } catch {
+    Write-Verbose "Consumption lookup failed for ${SubscriptionId}: $_"
     return $null
   }
 
@@ -88,7 +93,8 @@ $results = foreach ($sub in Get-AzSubscription) {
       $source = 'Microsoft.Billing'
     }
   } catch {
-    # Expected for many subscription types
+    # Expected for many subscription types. Run with -Verbose to see why a lookup failed
+    Write-Verbose "Billing lookup failed for $($sub.Id): $_"
   }
 
   # 2) Microsoft.Consumption fallback

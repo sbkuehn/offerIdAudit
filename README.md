@@ -32,7 +32,7 @@ Install-Module Az.Accounts, Az.Resources -Scope CurrentUser
 
 For each subscription returned by `Get-AzSubscription`, the script:
 
-1. Gets an ARM token using `Get-AzAccessToken`
+1. Signs each request with `Invoke-AzRestMethod`, so no token handling is needed
 2. Calls **Microsoft.Billing** (best-effort):
 
    `GET https://management.azure.com/providers/Microsoft.Billing/billingSubscriptions/{subscriptionId}?api-version=2024-04-01`
